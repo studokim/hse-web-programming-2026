@@ -1,27 +1,45 @@
 import { useState } from 'react';
 import { plans, actionableStatuses } from '../lib/data.js';
 import { userName } from '../lib/format.js';
+import { confirmPayment, paymentNotReceived, revokePremium, describeError } from '../lib/api.js';
 import { cx } from '../lib/cx.js';
 import UserRow from '../components/UserRow.jsx';
 import Modal from '../components/Modal.jsx';
+import Notice from '../components/Notice.jsx';
 import m from '../styles/Modal.module.css';
 import s from '../styles/UsersTable.module.css';
 
 // Экран «Пользователи»: фильтр, поиск, таблица, диалоги оплаты и отката.
-export default function UsersScreen({ params, users, mutate }) {
+// Данные и счётчики приходят с сервера (GET /users), действия — POST-запросы.
+export default function UsersScreen({ params, users, onReload, onSessionExpired }) {
   const [search, setSearch] = useState('');
   const [pay, setPay] = useState(null);
   const [revoke, setRevoke] = useState(null);
+  const [actionError, setActionError] = useState('');
 
   const filter = params.get('filter') === 'action';
   const actionable = user => actionableStatuses.includes(user.premium_status.status);
-  const base = filter ? users.filter(actionable) : users;
+  const base = filter ? users.items.filter(actionable) : users.items;
   const query = search.trim().toLowerCase().replace(/^@/, '');
   const visible = query ? base.filter(user => user.username?.toLowerCase().includes(query)) : base;
-  const counts = { action: users.filter(actionable).length, total: users.length };
-  const foot = query
-    ? `Найдено ${visible.length} среди ${base.length} загруженных`
-    : `Показано ${visible.length} из ${base.length}`;
+  const counts = { action: users.counts.action_required, total: users.counts.total };
+  const foot = users.loading
+    ? 'Загрузка…'
+    : query
+      ? `Найдено ${visible.length} среди ${base.length} загруженных`
+      : `Показано ${visible.length} из ${base.length}`;
+
+  // Общая обёртка для действий: после успеха перезагружаем список с сервера.
+  const runAction = async action => {
+    setActionError('');
+    try {
+      await action();
+      onReload();
+    } catch (error) {
+      if (error.code === 'unauthorized') onSessionExpired();
+      else setActionError(describeError(error));
+    }
+  };
 
   const rows = [];
   let group;
@@ -38,7 +56,7 @@ export default function UsersScreen({ params, users, mutate }) {
     rows.push(
       <UserRow key={user.owner_id} user={user}
         onPay={() => setPay({ user, invoices: user.open_invoices.filter(invoice => invoice.status === 'open' && invoice.clicked_at) })}
-        onNotReceived={() => mutate(user.owner_id, 'payment-not-received')}
+        onNotReceived={() => runAction(() => paymentNotReceived(user.owner_id))}
         onRevoke={() => setRevoke(user)} />,
     );
   }
@@ -46,6 +64,7 @@ export default function UsersScreen({ params, users, mutate }) {
   return (
     <main className="page">
       <div className="page__head"><h1 className="page__title">Пользователи</h1></div>
+      {(actionError || users.error) && <Notice>{actionError || users.error}</Notice>}
       <div className={s.toolbar}>
         <fieldset className={s.seg}>
           <legend className="visually-hidden">Фильтр пользователей</legend>
@@ -75,7 +94,7 @@ export default function UsersScreen({ params, users, mutate }) {
           <div className={s.emptywrap}>
             <div className={s.empty}>
               <span className={s.empty__icon}><i className="bi bi-inbox" aria-hidden="true" /></span>
-              <h2 className={s.empty__title}>{query ? 'Среди загруженных пользователей совпадений нет' : 'Пользователей нет'}</h2>
+              <h2 className={s.empty__title}>{users.loading ? 'Загружаем пользователей…' : query ? 'Среди загруженных пользователей совпадений нет' : 'Пользователей нет'}</h2>
             </div>
           </div>
         )}
@@ -90,8 +109,9 @@ export default function UsersScreen({ params, users, mutate }) {
           </>}>
           <form id="pay-form" onSubmit={event => {
             event.preventDefault();
-            mutate(pay.user.owner_id, 'confirm-payment');
+            const invoiceId = new FormData(event.currentTarget).get('invoice');
             setPay(null);
+            runAction(() => confirmPayment(pay.user.owner_id, invoiceId));
           }}>
             <fieldset className={m.dialogFieldset}>
               <legend>Выберите оплаченный счёт</legend>
@@ -114,8 +134,8 @@ export default function UsersScreen({ params, users, mutate }) {
           </>}>
           <form id="revoke-form" onSubmit={event => {
             event.preventDefault();
-            mutate(revoke.owner_id, 'revoke-premium');
             setRevoke(null);
+            runAction(() => revokePremium(revoke.owner_id));
           }}>
             <p className={m.dialogText}>Премиум отключится, а изменение сохранится в истории.</p>
           </form>

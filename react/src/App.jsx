@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
-import { store } from './lib/store.js';
-import { session } from './lib/session.js';
-import { DAY, actionableStatuses } from './lib/data.js';
+import { useCallback, useEffect, useState } from 'react';
+import { getRegistrationStatus, getSession, listUsers, logout } from './lib/api.js';
 import AppBar from './components/AppBar.jsx';
 import LoginScreen from './screens/LoginScreen.jsx';
 import RegisterScreen from './screens/RegisterScreen.jsx';
@@ -15,6 +13,8 @@ const TITLES = {
   invoices: 'fropti · выставление счетов',
 };
 
+const EMPTY_USERS = { items: [], counts: { action_required: 0, total: 0 }, loading: true, error: '' };
+
 // Разбор location.hash: '#/users?filter=action' → { path: 'users', params }
 function parseHash(hash = location.hash) {
   const raw = hash.replace(/^#\/?/, '');
@@ -24,7 +24,11 @@ function parseHash(hash = location.hash) {
 
 export default function App() {
   const [route, setRoute] = useState(parseHash);
-  const [users, setUsers] = useState(() => store.get('users', []));
+  // checking → проверяем сессию на сервере; guest → вход/регистрация; authed → рабочие экраны.
+  const [phase, setPhase] = useState('checking');
+  const [loginName, setLoginName] = useState('');
+  const [registerAvailable, setRegisterAvailable] = useState(false);
+  const [users, setUsers] = useState(EMPTY_USERS);
 
   useEffect(() => {
     const onHashChange = () => setRoute(parseHash());
@@ -36,65 +40,87 @@ export default function App() {
     document.title = TITLES[route.path] || 'fropti · админка';
   }, [route.path]);
 
+  const enterGuestMode = useCallback(() => {
+    setUsers(EMPTY_USERS);
+    setPhase('guest');
+    getRegistrationStatus()
+      .then(status => setRegisterAvailable(Boolean(status.registration_available)))
+      .catch(() => setRegisterAvailable(false));
+  }, []);
+
+  // При старте спрашиваем сервер, жива ли сессия (HttpOnly-cookie не видна из JS).
+  useEffect(() => {
+    getSession()
+      .then(sessionData => {
+        setLoginName(sessionData.login);
+        setPhase('authed');
+      })
+      .catch(enterGuestMode);
+  }, [enterGuestMode]);
+
+  const loadUsers = useCallback(() => {
+    setUsers(prev => ({ ...prev, loading: true, error: '' }));
+    listUsers()
+      .then(({ items, counts }) => setUsers({ items, counts, loading: false, error: '' }))
+      .catch(error => {
+        if (error.code === 'unauthorized') {
+          enterGuestMode();
+        } else {
+          setUsers(prev => ({ ...prev, loading: false, error: error.message }));
+        }
+      });
+  }, [enterGuestMode]);
+
+  useEffect(() => {
+    if (phase === 'authed') loadUsers();
+  }, [phase, loadUsers]);
+
   const navigate = hash => {
     if (location.hash === hash) setRoute(parseHash());
     else location.hash = hash;
   };
-  const onAuthed = () => navigate('#/users');
+  const onAuthed = name => {
+    setLoginName(name);
+    setPhase('authed');
+    navigate('#/users');
+  };
   const onLogout = () => {
-    session.end();
+    logout().catch(() => {});
     navigate('#/login');
+    enterGuestMode();
   };
-
-  // Мутации над пользователем: иммутабельно обновляем state и LocalStorage.
-  const mutate = (owner, action) => {
-    const now = new Date().toISOString();
-    const next = users.map(user => {
-      if (user.owner_id !== owner) return user;
-      const premium = { ...user.premium_status };
-      let open_invoices = user.open_invoices;
-      if (action === 'confirm-payment') {
-        Object.assign(premium, {
-          status: 'premium_active',
-          premium_from: now,
-          premium_until: new Date(Date.now() + 30 * DAY).toISOString(),
-          updated_at: now,
-        });
-        open_invoices = [];
-      } else if (action === 'payment-not-received') {
-        Object.assign(premium, { status: 'expired', updated_at: now });
-        open_invoices = open_invoices.map(invoice => ({ ...invoice, clicked_at: null }));
-      } else if (action === 'revoke-premium') {
-        Object.assign(premium, { status: 'expired', premium_until: null, updated_at: now });
-      }
-      return { ...user, premium_status: premium, open_invoices };
-    });
-    store.set('users', next);
-    setUsers(next);
-  };
-
-  const authed = session.get() !== null;
 
   let content;
-  if (!authed) {
-    // Гард: без живой сессии защищённые маршруты показывают логин на месте.
-    content = route.path === 'register'
+  if (phase === 'checking') {
+    content = null;
+  } else if (phase === 'guest') {
+    // Гард: без живой сессии защищённые маршруты показывают вход на месте.
+    // Регистрация показывается только если сервер разрешает её (первый запуск).
+    content = route.path === 'register' && registerAvailable
       ? <RegisterScreen onAuthed={onAuthed} />
-      : <LoginScreen onAuthed={onAuthed} />;
+      : <LoginScreen onAuthed={onAuthed} loginName={loginName} />;
   } else {
-    const current = session.get();
-    const actionCount = users.filter(user => actionableStatuses.includes(user.premium_status.status)).length;
-    const chrome = <AppBar login={current.login} actionCount={actionCount} onLogout={onLogout} />;
+    const chrome = (
+      <AppBar login={loginName} actionCount={users.counts.action_required}
+        onLogout={onLogout} />
+    );
     if (route.path === 'invoices') {
       const owner = route.params.get('owner');
       content = (
         <>
           {chrome}
-          <InvoicesScreen key={`invoices-${owner}`} params={route.params} users={users} navigate={navigate} />
+          <InvoicesScreen key={`invoices-${owner}`} params={route.params} navigate={navigate}
+            onReload={loadUsers} onSessionExpired={enterGuestMode} />
         </>
       );
     } else {
-      content = <>{chrome}<UsersScreen params={route.params} users={users} mutate={mutate} /></>;
+      content = (
+        <>
+          {chrome}
+          <UsersScreen params={route.params} users={users} onReload={loadUsers}
+            onSessionExpired={enterGuestMode} />
+        </>
+      );
     }
   }
 

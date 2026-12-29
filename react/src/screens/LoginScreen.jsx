@@ -2,34 +2,50 @@ import { useState } from 'react';
 import AuthLayout from '../components/AuthLayout.jsx';
 import Notice from '../components/Notice.jsx';
 import Field from '../components/Field.jsx';
-import { store } from '../lib/store.js';
-import { session } from '../lib/session.js';
+import { login, loginTotp, describeError } from '../lib/api.js';
 import { cx } from '../lib/cx.js';
 import a from '../styles/AuthLayout.module.css';
 
 // Вход: шаг 1 — логин/пароль, шаг 2 — одноразовый код.
-export default function LoginScreen({ onAuthed }) {
+export default function LoginScreen({ onAuthed, loginName: initialLogin = '' }) {
   const [step, setStep] = useState('password');
-  const [login, setLogin] = useState('');
+  const [login, setLogin] = useState(initialLogin);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const submitPassword = event => {
+  const submitPassword = async event => {
     event.preventDefault();
-    const account = store.get('account', {});
-    if (login !== account.login || password !== account.password) {
-      setError('Неверный логин или пароль.');
-      return;
-    }
+    setSubmitting(true);
     setError('');
-    setStep('totp');
+    try {
+      await login(login, password);
+      setStep('totp');
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const submitCode = event => {
+  const submitCode = async event => {
     event.preventDefault();
-    session.start();
-    onAuthed();
+    const code = new FormData(event.currentTarget).get('code');
+    setSubmitting(true);
+    setError('');
+    try {
+      const sessionData = await loginTotp(code);
+      onAuthed(sessionData.login);
+    } catch (err) {
+      // Препаут-cookie живёт 5 минут: после таймаута начинаем вход заново.
+      if (err.code === 'preauth_required') {
+        setStep('password');
+      }
+      setError(describeError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -59,8 +75,9 @@ export default function LoginScreen({ onAuthed }) {
                 </button>
               </div>
             </Field>
-            <p className="field__hint">Демо-доступ: admin / admin1234.</p>
-            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit">Войти</button>
+            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit" disabled={submitting}>
+              {submitting ? 'Входим…' : 'Войти'}
+            </button>
           </form>
         </section>
       ) : (
@@ -68,6 +85,7 @@ export default function LoginScreen({ onAuthed }) {
           <span className={a['auth-card__step']}><i className="bi bi-shield-lock" aria-hidden="true" />Шаг 2 из 2</span>
           <h1 className={a['auth-card__title']}>Введите код из приложения</h1>
           <p className={a['auth-card__sub']}>Откройте приложение аутентификации и введите текущий код.</p>
+          {error && <Notice className={a.cardNotice}>{error}</Notice>}
           <form className={a.authForm} onSubmit={submitCode}>
             <Field label="Одноразовый код" htmlFor="code">
               <div className="field__control">
@@ -75,8 +93,10 @@ export default function LoginScreen({ onAuthed }) {
                   inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
               </div>
             </Field>
-            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit">Войти</button>
-            <button className="linkbtn" type="button" onClick={() => setStep('password')}>← Назад</button>
+            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit" disabled={submitting}>
+              {submitting ? 'Проверяем…' : 'Войти'}
+            </button>
+            <button className="linkbtn" type="button" onClick={() => { setStep('password'); setError(''); }}>← Назад</button>
           </form>
         </section>
       )}

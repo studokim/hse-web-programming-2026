@@ -2,37 +2,53 @@ import { useState } from 'react';
 import AuthLayout from '../components/AuthLayout.jsx';
 import Notice from '../components/Notice.jsx';
 import Field from '../components/Field.jsx';
-import { store } from '../lib/store.js';
-import { session } from '../lib/session.js';
+import { registerAccount, confirmRegistrationTotp, describeError } from '../lib/api.js';
 import { cx } from '../lib/cx.js';
 import a from '../styles/AuthLayout.module.css';
-import qrUrl from '../img/qr-placeholder.svg';
 
 // Регистрация: шаг 1 — пароль, шаг 2 — подключение TOTP (QR + секрет).
+// Пароль и QR-секрет приходят с сервера: POST /auth/registration/account.
 export default function RegisterScreen({ onAuthed }) {
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const secret = store.get('totp_secret', '');
+  const [submitting, setSubmitting] = useState(false);
+  const [setup, setSetup] = useState(null); // { login, otpauth_uri, secret, qr_png_base64? }
 
-  const submitPassword = event => {
+  const submitPassword = async event => {
     event.preventDefault();
+    setSubmitting(true);
     setError('');
-    store.set('account', { login: 'admin', password });
-    setStep('totp');
+    try {
+      setSetup(await registerAccount(password));
+      setStep('totp');
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const submitCode = event => {
+  const submitCode = async event => {
     event.preventDefault();
-    session.start();
-    onAuthed();
+    const code = new FormData(event.currentTarget).get('code');
+    setSubmitting(true);
+    setError('');
+    try {
+      const sessionData = await confirmRegistrationTotp(code);
+      onAuthed(sessionData.login);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   async function copySecret() {
     try {
-      await navigator.clipboard.writeText(secret.replaceAll(' ', ''));
+      await navigator.clipboard.writeText(setup.secret.replaceAll(' ', ''));
       setCopied(true);
     } catch {
       setError('Не удалось скопировать секрет. Скопируйте его вручную.');
@@ -46,6 +62,7 @@ export default function RegisterScreen({ onAuthed }) {
           <span className={a['auth-card__step']}><i className="bi bi-key" aria-hidden="true" />Шаг 1 из 2</span>
           <h1 className={a['auth-card__title']}>Регистрация администратора</h1>
           <p className={a['auth-card__sub']}>Аккаунт создаётся один раз при первом запуске админки.</p>
+          {error && <Notice className={a.cardNotice}>{error}</Notice>}
           <form className={a.authForm} onSubmit={submitPassword}>
             <Field label="Логин" htmlFor="login">
               <div className="field__control">
@@ -67,7 +84,9 @@ export default function RegisterScreen({ onAuthed }) {
                 </button>
               </div>
             </Field>
-            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit">Создать аккаунт</button>
+            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit" disabled={submitting}>
+              {submitting ? 'Создаём…' : 'Создать аккаунт'}
+            </button>
           </form>
         </section>
       ) : (
@@ -78,13 +97,14 @@ export default function RegisterScreen({ onAuthed }) {
           {error && <Notice className={a.cardNotice}>{error}</Notice>}
           <div className={a['totp-setup']}>
             <figure className={a['qr-tile']}>
-              <img className={a.qr} src={qrUrl} alt="QR-код настройки TOTP" />
-              <figcaption className={a['qr-caption']}>fropti : admin</figcaption>
+              {setup.qr_png_base64 &&
+                <img className={a.qr} src={'data:image/png;base64,' + setup.qr_png_base64} alt="QR-код настройки TOTP" />}
+              <figcaption className={a['qr-caption']}>fropti : {setup.login || 'admin'}</figcaption>
             </figure>
             <div className={a['totp-steps']}>
               <p>Секрет для ручного добавления (по времени, TOTP):</p>
               <div className={a.secret}>
-                <code className={a['secret__value']}>{secret}</code>
+                <code className={a['secret__value']}>{setup.secret}</code>
                 <button className={a['secret__copy']} type="button" onClick={copySecret}>
                   {copied ? 'Скопировано' : 'Копировать'}
                 </button>
@@ -98,8 +118,9 @@ export default function RegisterScreen({ onAuthed }) {
                   inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
               </div>
             </Field>
-            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit">Подтвердить настройку</button>
-            <button className="linkbtn" type="button" onClick={() => setStep('password')}>← Назад</button>
+            <button className={cx('btn', 'btn--primary', 'btn--block', a.submitBlock)} type="submit" disabled={submitting}>
+              {submitting ? 'Проверяем…' : 'Подтвердить настройку'}
+            </button>
           </form>
         </section>
       )}

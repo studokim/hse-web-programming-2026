@@ -1,18 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchOpenapi, describeError } from '../lib/api.js';
 import { cx } from '../lib/cx.js';
 import s from '../styles/AppBar.module.css';
 import Modal from './Modal.jsx';
 import m from '../styles/Modal.module.css';
 
-const API_YAML = `openapi: 3.1.0
-info:
-  title: fropti admin API
-  version: 1.0.0
-servers:
-  - url: ./api/v1
-security:
-  - sessionCookie: []
-paths:`;
+// Диалог «API»: тянет живую спецификацию OpenAPI с сервера (GET /openapi.yaml).
+function ApiDialog({ onClose }) {
+  const [yaml, setYaml] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchOpenapi()
+      .then(text => { if (!cancelled) setYaml(text); })
+      .catch(err => { if (!cancelled) setError(describeError(err)); });
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <Modal title="API админки · OpenAPI" onClose={onClose}
+      actions={<button className={cx('btn', 'btn--secondary', m.dialogAction)} type="button" onClick={onClose}>Закрыть</button>}>
+      <pre className={m.pre}>{error || yaml || 'Загрузка…'}</pre>
+    </Modal>
+  );
+}
 
 export default function AppBar({ login, actionCount, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,12 +64,7 @@ export default function AppBar({ login, actionCount, onLogout }) {
           </div>
         )}
       </div>
-      {apiOpen && (
-        <Modal title="API админки · OpenAPI" onClose={() => setApiOpen(false)}
-          actions={<button className={cx('btn', 'btn--secondary', m.dialogAction)} type="button" onClick={() => setApiOpen(false)}>Закрыть</button>}>
-          <pre className={m.pre}>{API_YAML}</pre>
-        </Modal>
-      )}
+      {apiOpen && <ApiDialog onClose={() => setApiOpen(false)} />}
     </header>
   );
 }
