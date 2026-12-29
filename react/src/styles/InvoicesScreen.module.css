@@ -1,0 +1,25 @@
+/* Экран «Счета»: форма ссылок ЮКассы. */
+
+.invoice-layout{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:24px;align-items:start;max-width:1320px;}
+.formcard{padding:26px 28px 24px;}
+.formcard__title{font-size:19px;font-weight:700;line-height:1.3;letter-spacing:-0.01em;color:var(--color-ink);}
+.formcard__lead{margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--color-text-muted);}
+.formcard__fields{display:flex;flex-direction:column;gap:16px;margin-top:18px;}
+.formNotice{margin-top:var(--space-ui);}
+.formcard__actions{display:grid;grid-auto-flow:column;grid-auto-columns:196px;gap:10px;justify-content:start;margin-top:18px;}
+.formcard__actions .formcardAction{width:100%;}
+.sidecol{display:flex;flex-direction:column;gap:16px;min-width:0;}
+
+@container screen (max-width:1150px){
+  .invoice-layout{grid-template-columns:minmax(0,2fr) minmax(220px,1fr);}
+}
+
+@container screen (max-width:720px){
+  .invoice-layout{grid-template-columns:minmax(0,1fr);gap:12px;}
+  .formcard{padding:18px 15px 16px;}
+  .formcard__title{font-size:17.5px;}
+  .formcard__lead{font-size:13px;}
+  .formcard__fields{gap:14px;margin-top:14px;}
+  .formcard__actions{display:flex;flex-direction:column-reverse;gap:8px;margin-top:14px;}
+  .formcard__actions .formcardAction{width:100%;height:48px;}
+}
