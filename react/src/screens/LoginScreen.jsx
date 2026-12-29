@@ -9,7 +9,7 @@ import a from '../styles/AuthLayout.module.css';
 // Вход: шаг 1 — логин/пароль, шаг 2 — одноразовый код.
 export default function LoginScreen({ onAuthed, loginName: initialLogin = '' }) {
   const [step, setStep] = useState('password');
-  const [login, setLogin] = useState(initialLogin);
+  const [loginName, setLoginName] = useState(initialLogin);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +20,7 @@ export default function LoginScreen({ onAuthed, loginName: initialLogin = '' }) 
     setSubmitting(true);
     setError('');
     try {
-      await login(login, password);
+      await login(loginName, password);
       setStep('totp');
     } catch (err) {
       setError(describeError(err));
@@ -60,7 +60,7 @@ export default function LoginScreen({ onAuthed, loginName: initialLogin = '' }) 
             <Field label="Логин" htmlFor="login">
               <div className="field__control">
                 <input className="input" id="login" name="login" type="text" autoComplete="username" required autoFocus
-                  value={login} onChange={event => setLogin(event.target.value)} />
+                  value={loginName} onChange={event => setLoginName(event.target.value)} />
               </div>
             </Field>
             <Field label="Пароль" htmlFor="password">
