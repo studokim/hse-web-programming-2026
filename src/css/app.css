@@ -1,0 +1,47 @@
+body { margin: 0; }
+[hidden] { display: none; }
+.screen { --space-ui: 12px; --desktop-gutter: 32px; --dialog-max: 52rem; }
+.screen [hidden] { display: none; }
+.screen .appbar { position: sticky; top: 0; }
+.appbar__user { cursor: pointer; list-style: none; }
+.appbar__user::-webkit-details-marker { display: none; }
+.usermenu[open] .appbar__caret { transform: rotate(180deg); }
+.screen .page-notice { margin: var(--space-ui) var(--desktop-gutter) 0; }
+.screen .notice--error { background: var(--color-danger-soft); color: var(--color-danger); }
+.auth__main, .auth__stack { min-width: 0; }
+.auth__stack { max-width: 100%; }
+.auth-card { max-width: 100%; }
+.screen .qr { object-fit: contain; background: var(--color-surface); }
+.screen .password-toggle { pointer-events: auto; }
+.secret { min-width: 0; height: auto; flex-wrap: wrap; }
+.secret code { overflow-wrap: anywhere; white-space: normal; }
+.notice, .ctx, .dialog { overflow-wrap: anywhere; }
+.tablefoot, .formcard form > .notice { margin-top: var(--space-ui); }
+.screen .btn:disabled { opacity: .55; cursor: not-allowed; }
+.cell-user > div { min-width: 0; }
+.cell-user__name { overflow: hidden; text-overflow: ellipsis; }
+.tablegrid > * { min-width: 0; }
+.row-menu summary { list-style: none; cursor: pointer; }
+.row-menu summary::-webkit-details-marker { display: none; }
+.row-menu:not([open]) .popover { display: none; }
+.row-menu[open] .popover { display: grid; }
+.usermenu:not([open]) .usermenu__dropdown { display: none; }
+.screen .dialog { border: 0; color: var(--color-ink); max-width: calc(100% - 2 * var(--space-ui)); max-height: calc(100dvh - 2 * var(--space-ui)); overflow: auto; }
+.screen .dialog:not([open]) { display: none; }
+.screen .dialog::backdrop { background: rgb(var(--color-ink-rgb) / .35); }
+.dialog pre { margin: 0; overflow: auto; white-space: pre-wrap; }
+.dialog fieldset { margin-block: var(--space-ui); }
+.dialog .payopt { display: flex; gap: var(--space-ui); }
+
+@container screen (max-width: 1150px) {
+  .auth { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); }
+  .auth__main { padding-inline: 20px; }
+  .tablegrid { column-gap: 8px; grid-template-columns: minmax(90px, 1fr) minmax(136px, 1.5fr) minmax(65px, .7fr) minmax(65px, .7fr) minmax(70px, .8fr) minmax(124px, 1fr) 40px; }
+  .invoice-layout { grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); }
+  .cell-action .btn { white-space: normal; height: auto; min-height: 36px; }
+}
+
+@container screen (max-width: 720px) {
+  .invoice-layout { grid-template-columns: minmax(0, 1fr); }
+  .screen .page-notice { margin-inline: var(--space-ui); }
+}
