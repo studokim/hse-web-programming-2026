@@ -1,9 +1,11 @@
 // Экраны входа и регистрации (шаг 1 — пароль, шаг 2 — одноразовый код).
 
 import { $, message } from './dom.js';
-import { accountSeed, totpSecret } from './data.js';
+import { store } from './store.js';
+import { session } from './session.js';
 
 export function initAuthPage(kind) {
+  if (session.get()) { location.replace('users.html'); return; }
   const register = kind === 'register';
   const card = $('.auth-card');
   const errorBox = $('.notice', card);
@@ -20,9 +22,11 @@ export function initAuthPage(kind) {
     event.preventDefault();
     message(errorBox);
     if (register) {
+      store.set('account', { login: $('#login').value, password: password.value });
       showTotpStep(true);
     } else {
-      if ($('#login').value !== accountSeed.login) {
+      const account = store.get('account', {});
+      if ($('#login').value !== account.login || password.value !== account.password) {
         message(errorBox, 'Неверный логин или пароль.');
         return;
       }
@@ -48,6 +52,7 @@ export function initAuthPage(kind) {
   totpForm.addEventListener('submit', event => {
     event.preventDefault();
     message(totpError);
+    session.start();
     location.replace('users.html');
   });
 
@@ -55,7 +60,7 @@ export function initAuthPage(kind) {
     card.hidden = true;
     totpCard.hidden = false;
     totpCard.classList.toggle('auth-card--wide', setup);
-    if (setup) $('#totp-secret', totpCard).textContent = totpSecret;
+    if (setup) $('#totp-secret', totpCard).textContent = store.get('totp_secret', '');
     $('input', totpForm).focus();
   }
 

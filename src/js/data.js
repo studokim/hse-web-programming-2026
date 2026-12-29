@@ -88,7 +88,3 @@ export function buildSeedUsers(now = Date.now()) {
     },
   ];
 }
-
-// Рабочий набор данных приложения: один массив, живёт в памяти модуля,
-// пока страница не перезагружена (персистентность вернётся с LocalStorage).
-export const users = buildSeedUsers();

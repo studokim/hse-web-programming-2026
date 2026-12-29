@@ -1,21 +1,26 @@
 // Экран «Счета»: форма ссылок ЮКассы + карточка контекста пользователя.
 
 import { $, message } from './dom.js';
-import { plans, statuses, users } from './data.js';
+import { plans, statuses } from './data.js';
+import { store } from './store.js';
+import { requireSession } from './session.js';
 import { date, day, userName } from './format.js';
 
 export function initInvoicesPage() {
+  if (!requireSession()) return;
   const owner = new URLSearchParams(location.hash.slice(1)).get('owner');
   if (!owner) { location.replace('users.html'); return; }
+  const users = store.get('users', []);
   const user = users.find(item => item.owner_id === owner);
   if (!user) { location.replace('users.html'); return; }
   $('.page__title').textContent = `Счета для ${userName(user)}`;
 
   const form = $('form', $('.formcard'));
   const error = $('.notice', form);
+  const inputs = Object.keys(plans).map(plan => $('#' + plan));
   if (user.premium_status.status === 'premium_active') {
     $('button[type=submit]', form).disabled = true;
-    for (const plan of Object.keys(plans)) $('#' + plan).readOnly = true;
+    for (const input of inputs) input.readOnly = true;
     message(error, 'Премиум активен. Обновление счетов сейчас недоступно.');
   }
   // TODO: сохранить URL счетов на бэкенде (PUT /users/{owner}/invoices), когда он появится.

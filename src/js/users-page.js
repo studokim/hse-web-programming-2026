@@ -1,12 +1,10 @@
 // Экран «Пользователи»: таблица из шаблонов, фильтры, поиск, действия над пользователем.
 
 import { $, $$ } from './dom.js';
-import { DAY, plans, statuses, actionableStatuses, users } from './data.js';
+import { DAY, plans, statuses, actionableStatuses } from './data.js';
+import { store } from './store.js';
+import { requireSession } from './session.js';
 import { date, day, time, userName, enc } from './format.js';
-
-// Перерисовка таблицы — назначается в initUsersPage, чтобы
-// действия над пользователем обновляли экран без перезагрузки страницы.
-let redraw = () => {};
 
 function confirmPayment(user, clicked) {
   const dialog = $('#pay-dialog');
@@ -38,6 +36,7 @@ function openRevoke(user) {
 }
 
 function mutate(owner, action) {
+  const users = store.get('users', []);
   const user = users.find(item => item.owner_id === owner);
   const premium = user.premium_status;
   const now = new Date().toISOString();
@@ -56,7 +55,8 @@ function mutate(owner, action) {
     premium.premium_until = null;
     premium.updated_at = now;
   }
-  redraw();
+  store.set('users', users);
+  location.reload();
 }
 
 function userRow(template, user) {
@@ -123,10 +123,15 @@ function userRow(template, user) {
 }
 
 export function initUsersPage() {
+  if (!requireSession()) return;
   const view = $('#view');
   const filter = location.hash === '#action-required';
   addEventListener('hashchange', () => location.reload());
-  const items = users;
+  const items = store.get('users', []);
+  const counts = {
+    action_required: items.filter(user => actionableStatuses.includes(user.premium_status.status)).length,
+    total: items.length,
+  };
   for (const item of $$('.seg__item', view)) {
     const action = item.dataset.filter === 'action';
     item.classList.toggle('is-active', action === filter);
@@ -142,15 +147,6 @@ export function initUsersPage() {
   const emptyTemplate = $('#users-empty-template');
 
   function draw() {
-    const counts = {
-      action_required: items.filter(user => actionableStatuses.includes(user.premium_status.status)).length,
-      total: items.length,
-    };
-    for (const item of $$('.seg__item', view)) {
-      $('.seg__count', item).textContent = counts[item.dataset.filter === 'action' ? 'action_required' : 'total'];
-    }
-    const appbarCount = $('#users-count');
-    if (appbarCount) appbarCount.textContent = counts.action_required;
     const query = search.value.trim().toLowerCase().replace(/^@/, '') || '';
     const visible = query ? items.filter(item => item.username?.toLowerCase().includes(query)) : items;
     const rows = [];
@@ -178,6 +174,5 @@ export function initUsersPage() {
   }
 
   search.addEventListener('input', draw);
-  redraw = draw;
   draw();
 }

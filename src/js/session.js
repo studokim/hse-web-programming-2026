@@ -1,13 +1,23 @@
-// Сессия администратора. Пока живёт только в памяти текущей страницы:
-// переход между страницами сбрасывает её, поэтому гард-редирект на
-// этом этапе отключён — вернётся вместе с LocalStorage в следующем
-// задании (тогда requireSession снова будет делать location.replace
-// на login.html при отсутствии живой сессии).
+// Сессия администратора: живёт в LocalStorage (через store) 7 дней,
+// поэтому переживает переходы между страницами.
 
-import { accountSeed } from './data.js';
+import { DAY, accountSeed } from './data.js';
+import { store } from './store.js';
 
-// Демо-гард: не пускает на защищённый экран только отсутствием данных,
-// без редиректа; всегда возвращает объект с логином для шапки.
+export const session = {
+  get() {
+    const value = store.get('session');
+    return value && value.expires > Date.now() ? value : null;
+  },
+  start() {
+    store.set('session', { login: store.get('account', {}).login || accountSeed.login, expires: Date.now() + 7 * DAY });
+  },
+  end() { store.remove('session'); },
+};
+
+// Гард защищённых экранов: без живой сессии — редирект на вход.
 export function requireSession() {
-  return { login: accountSeed.login };
+  const value = session.get();
+  if (!value) location.replace('login.html');
+  return value;
 }
