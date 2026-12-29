@@ -1,0 +1,13 @@
+{
+  "name": "fropti-admin-react",
+  "private": true,
+  "scripts": {
+    "dev": "bun run dev.ts",
+    "build": "bun build ./index.html --outdir dist --minify",
+    "preview": "bunx serve dist"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
