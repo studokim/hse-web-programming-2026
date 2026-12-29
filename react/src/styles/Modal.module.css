@@ -1,0 +1,20 @@
+/* Модальные окна: замена нативного <dialog> средствами React. */
+
+.scrim{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:var(--space-ui);background:rgb(var(--color-ink-rgb) / .35);}
+.dialog{width:486px;max-width:100%;max-height:calc(100dvh - 2 * var(--space-ui));overflow:auto;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:var(--radius-card);background:var(--color-surface);box-shadow:var(--shadow-overlay);color:var(--color-ink);overflow-wrap:anywhere;}
+.dialog__title{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-0.015em;color:var(--color-ink);}
+.dialogText{font-size:14.5px;line-height:1.55;color:var(--color-text-muted);}
+.dialog__actions{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.dialogAction{width:100%;}
+.dialogFieldset{margin-block:var(--space-ui);}
+.payopt{display:flex;align-items:flex-start;gap:var(--space-ui);width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--color-border-control);background:var(--color-surface);text-align:left;cursor:pointer;}
+.pre{margin:0;overflow:auto;white-space:pre-wrap;}
+
+@container screen (max-width:720px){
+  .dialog{width:100%;padding:22px 18px 18px;gap:10px;}
+  .dialog__title{font-size:20px;}
+  .dialogText{font-size:14px;}
+  .dialog__actions{margin-top:4px;}
+  .dialogAction{height:48px;}
+  .payopt{padding:11px 12px;}
+}

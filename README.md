@@ -1,12 +1,31 @@
-# hse-web-programming-2026
+## hse-web-programming-2026
+
 ДЗ по курсу https://github.com/two-devs-teaching/hse-web-programming-2026
 
-## Описание проекта
+### Описание проекта
 
-6 экранов --- подразделы раздела "Меню" мобильного приложения, помогающего планировать питание.
+5 экранов — панель администратора (CRM) для мобильного приложения, помогающего планировать питание.
 
-![](assets/fropti-интерфейс-меню.png)
+### Экраны
 
-Десктопная (адаптивная) версия ещё не нарисована, будет выполнена в рамках ДЗ. Референс --- 1 [экран](https://www.figma.com/design/fOz8YGb0RfQ36GAV2kSQjA/%D0%9C%D0%973?node-id=0-1&t=sKi788Wj4WEwThQE-1) приложения-компаньона для наполнения БД.
+[Figma](https://www.figma.com/design/AH8X4kMtqQlKVdzs84flJU/Fropti-%D0%BA%D1%83%D1%80%D1%81%D0%B0%D1%87?node-id=0-1&t=kMwGreF7WXwzLOvx-1).
 
-![](assets/desktop.png)
+#### Регистрация
+
+![](assets/register.png)
+
+#### Вход
+
+![](assets/login.png)
+
+#### Список пользователей
+
+![](assets/users.png)
+
+#### Выставление счёта пользователю
+
+![](assets/invoices-first.png)
+
+#### Просмотр спецификации API
+
+![](assets/api-open.png)
