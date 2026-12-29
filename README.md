@@ -9,4 +9,26 @@
 
 Десктопная (адаптивная) версия ещё не нарисована, будет выполнена в рамках ДЗ. Референс --- 1 [экран](https://www.figma.com/design/fOz8YGb0RfQ36GAV2kSQjA/%D0%9C%D0%973?node-id=0-1&t=sKi788Wj4WEwThQE-1) приложения-компаньона для наполнения БД.
 
-![](assets/desktop.png)
+#### Регистрация
+
+![](assets/register.png)
+
+#### Вход
+
+![](assets/login.png)
+
+#### Список пользователей
+
+![](assets/users.png)
+
+#### Выставление счёта пользователю
+
+![](assets/invoices-first.png)
+
+#### Просмотр спецификации API
+
+![](assets/api-open.png)
+
+### ДЗ 6 - Деплой
+
+Приложение доступно из интернета: https://fropti.org/hse-web
