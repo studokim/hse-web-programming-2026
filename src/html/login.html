@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fropti · вход</title>
+  <link rel="stylesheet" href="../css/mockup.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <script type="module" src="../js/app.js"></script>
+</head>
+<body data-screen="login">
+  <div class="screen">
+    <div class="auth">
+      <aside class="auth__rail">
+        <div class="auth__brand"><span class="brand__logo" aria-hidden="true"></span><span class="auth__brand-name">fropti</span><span class="auth__brand-tag">админка</span></div>
+        <div class="auth__pitch"><p class="auth__lead">Никаких личных данных: только username, статусы и история.</p></div>
+        <ul class="auth__facts">
+          <li class="auth__fact"><i class="bi bi-clock-history" aria-hidden="true"></i><span><b>Сессия — 7 дней.</b> Возвращаться к работе можно без ввода пароля.</span></li>
+          <li class="auth__fact"><i class="bi bi-shield-lock" aria-hidden="true"></i><span><b>Один администратор.</b> Восстановление доступа — только через БД.</span></li>
+        </ul>
+      </aside>
+      <main class="auth__main">
+        <div class="auth__stack">
+          <section class="auth-card">
+            <span class="auth-card__step"><i class="bi bi-key" aria-hidden="true"></i>Вход</span>
+            <h1 class="auth-card__title">Вход в админку</h1>
+            <p class="auth-card__sub">Введите логин и пароль. Затем — одноразовый код из приложения.</p>
+            <div class="notice notice--error" role="alert" hidden></div>
+            <form class="auth-form">
+              <div class="field">
+                <label class="field__label" for="login">Логин</label>
+                <div class="field__control"><input class="input" id="login" name="login" type="text" autocomplete="username" required></div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="password">Пароль</label>
+                <div class="field__control">
+                  <input class="input has-icon" id="password" name="password" type="password" autocomplete="current-password" required>
+                  <button class="input__icon password-toggle" type="button" aria-label="Показать пароль" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                </div>
+              </div>
+              <p class="field__hint">Демо-доступ: admin / admin1234.</p>
+              <button class="btn btn--primary btn--block" type="submit">Войти</button>
+            </form>
+          </section>
+          <section class="auth-card" id="totp-card" hidden>
+            <span class="auth-card__step"><i class="bi bi-shield-lock" aria-hidden="true"></i>Шаг 2 из 2</span>
+            <h1 class="auth-card__title">Введите код из приложения</h1>
+            <p class="auth-card__sub">Откройте приложение аутентификации и введите текущий код.</p>
+            <div class="notice notice--error" role="alert" hidden></div>
+            <form class="auth-form">
+              <div class="field">
+                <label class="field__label" for="code">Одноразовый код</label>
+                <div class="field__control"><input class="input input--code" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+              </div>
+              <button class="btn btn--primary btn--block" type="submit">Войти</button>
+              <a class="linkbtn" href="login.html">← Назад</a>
+            </form>
+          </section>
+          <p class="auth-foot">Нет аккаунта? Регистрация доступна только при первом запуске админки.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
